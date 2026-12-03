@@ -1,5 +1,14 @@
 export function normalizeApiUrl(raw?: string): string {
-  if (!raw) return "http://localhost:8000";
+  if (!raw) {
+    if (
+      typeof window !== "undefined" &&
+      window.location.hostname !== "localhost" &&
+      window.location.hostname !== "127.0.0.1"
+    ) {
+      return "";
+    }
+    return "http://localhost:8000";
+  }
   let trimmed = raw.trim();
   if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
     trimmed = trimmed.replace(/\/$/, "");
@@ -16,6 +25,10 @@ export function normalizeApiUrl(raw?: string): string {
     // fallback to trimmed
   }
   return trimmed;
+}
+
+export function getApiUrl(): string {
+  return normalizeApiUrl(process.env.NEXT_PUBLIC_API_URL);
 }
 
 export const API_URL = normalizeApiUrl(process.env.NEXT_PUBLIC_API_URL);
@@ -104,7 +117,7 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}): Prom
   if (token) headers["Authorization"] = `Bearer ${token}`;
   if (activeOrgId) headers["X-Organization-Id"] = activeOrgId;
 
-  const res = await fetch(`${API_URL}${path}`, { ...options, headers });
+  const res = await fetch(`${getApiUrl()}${path}`, { ...options, headers });
 
   if (!res.ok) {
     throw new ApiError(res.status, await readErrorMessage(res));
@@ -121,7 +134,7 @@ export async function apiUpload<T>(path: string, formData: FormData): Promise<T>
   if (token) headers["Authorization"] = `Bearer ${token}`;
   if (activeOrgId) headers["X-Organization-Id"] = activeOrgId;
 
-  const res = await fetch(`${API_URL}${path}`, {
+  const res = await fetch(`${getApiUrl()}${path}`, {
     method: "POST",
     headers,
     body: formData,
