@@ -25,7 +25,11 @@ export default function RegisterPage() {
       await api.post("/api/auth/register", { email, password, full_name: fullName });
       await login(email, password);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Registration failed. Try a different email.");
+      setError(
+        err instanceof ApiError || err instanceof Error
+          ? err.message
+          : "Registration failed. Try a different email."
+      );
       setSubmitting(false);
     }
   };
