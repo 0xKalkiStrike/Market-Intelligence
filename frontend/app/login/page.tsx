@@ -79,6 +79,14 @@ export default function LoginPage() {
                 className="bg-slate-950 border-slate-800 text-slate-100 placeholder:text-slate-500 focus:border-indigo-500"
               />
 
+              <div className="flex justify-end -mt-2">
+                <Link
+                  href="/forgot-password"
+                  className="text-xs font-medium text-indigo-400 hover:text-indigo-300"
+                >
+                  Forgot password?
+                </Link>
+              </div>
 
               <Button type="submit" variant="indigo" size="lg" isLoading={submitting} className="w-full mt-2 font-semibold">
                 Sign in to Platform →

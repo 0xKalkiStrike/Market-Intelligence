@@ -1,3 +1,4 @@
+import hashlib
 from datetime import datetime, timedelta, timezone
 
 from jose import JWTError, jwt
@@ -31,3 +32,35 @@ def decode_access_token(token: str) -> dict | None:
         return jwt.decode(token, settings.jwt_secret, algorithms=[settings.jwt_algorithm])
     except JWTError:
         return None
+
+
+def _password_fingerprint(password_hash: str) -> str:
+    return hashlib.sha256(password_hash.encode("utf-8")).hexdigest()[:16]
+
+
+def create_password_reset_token(user_id: str, password_hash: str, expires_minutes: int = 15) -> str:
+    expire = datetime.now(timezone.utc) + timedelta(minutes=expires_minutes)
+    payload = {
+        "sub": user_id,
+        "exp": expire,
+        "purpose": "password_reset",
+        "ph": _password_fingerprint(password_hash),
+    }
+    return jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
+
+
+def decode_password_reset_token(token: str) -> dict | None:
+    payload = decode_access_token(token)
+    if not payload or payload.get("purpose") != "password_reset":
+        return None
+    return payload
+
+
+def verify_password_reset_token(token: str, password_hash: str) -> str | None:
+    payload = decode_password_reset_token(token)
+    if not payload:
+        return None
+    if payload.get("ph") != _password_fingerprint(password_hash):
+        return None
+    sub = payload.get("sub")
+    return str(sub) if sub else None
