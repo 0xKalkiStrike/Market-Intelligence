@@ -65,9 +65,19 @@ async function proxyRequest(
 
   const responseHeaders = new Headers(upstream.headers);
   responseHeaders.delete("content-encoding");
+  responseHeaders.delete("content-length");
   responseHeaders.delete("transfer-encoding");
 
-  return new NextResponse(upstream.body, {
+  if (upstream.status === 204 || upstream.status === 304) {
+    return new NextResponse(null, {
+      status: upstream.status,
+      statusText: upstream.statusText,
+      headers: responseHeaders,
+    });
+  }
+
+  const responseBody = await upstream.arrayBuffer();
+  return new NextResponse(responseBody, {
     status: upstream.status,
     statusText: upstream.statusText,
     headers: responseHeaders,
